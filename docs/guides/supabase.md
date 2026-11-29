@@ -146,13 +146,17 @@ nothing but strangers' sign-ups.
 
 ## 8. Keeping it awake and healthy
 
-- **Pausing:** free projects pause after a week without use. Once the repository variables
-  exist, the **Keep Supabase awake** workflow asks the database a tiny question every three
-  days, and re-enables itself each time so GitHub's 60-days-without-commits rule can't switch it
-  off. If the variables go missing or Supabase stops answering, the run fails and GitHub emails
-  you. Supabase's "scheduled to be paused" warning email is only a heads-up; with the workflow
-  running you can ignore it. If a project paused anyway: open it in Supabase → **Restore
-  project** (a minute or two; nothing is lost; you have 90 days).
+- **Pausing:** free projects pause after a week without use. Run
+  [`0003_keepalive.sql`](../../packages/backend/supabase/migrations/0003_keepalive.sql) in the SQL
+  editor once; then, with the repository variables set, the **Keep Supabase awake** workflow
+  writes one row every day, and re-enables itself each time so GitHub's 60-days-without-commits
+  rule can't switch it off. (Until November 2026 it only *read* a table every three days, and the
+  project paused anyway: a read doesn't count.) If the variables go missing, the migration wasn't
+  run, or Supabase stops answering, the run fails and GitHub emails you. Treat Supabase's
+  "scheduled to be paused" email as a sign something is wrong, and check the workflow's last run.
+  If a project paused: open it in Supabase → **Restore project** (a minute or two; nothing is
+  lost; you have 90 days), then run the workflow once by hand (**Actions** → **Keep Supabase
+  awake** → **Run workflow**).
 - **Space:** the free database is 500 MB. A save is 0.3–2 MB, and each player keeps at most 30,
   so a group of eight stays well under it. **Project Settings** → **Usage** shows where you are.
 - **Backups:** the free plan has no point-in-time backups. Saves also stay on each device, and
