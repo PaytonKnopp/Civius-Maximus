@@ -1,9 +1,10 @@
 name: Keep Supabase awake
 
-# Free Supabase projects pause after 7 days without activity. This asks the database for one
-# public lobby every three days so the project stays awake between game nights. It needs the
-# SUPABASE_URL and SUPABASE_ANON_KEY repository variables (docs/guides/supabase.md) and fails
-# loudly, so GitHub emails you, if they are missing or Supabase stops answering.
+# Free Supabase projects pause after 7 days without activity, and a plain read through the API
+# did not count (the project paused in November 2026 with every read answered). So this calls
+# the keepalive() function from migration 0003, which writes one row. It needs the SUPABASE_URL
+# and SUPABASE_ANON_KEY repository variables (docs/guides/supabase.md) and fails loudly, so
+# GitHub emails you, if they are missing, the migration wasn't run, or Supabase stops answering.
 #
 # GitHub also switches off scheduled workflows after 60 days with no commits. The last step
 # re-enables this one on every run, which restarts that clock, so the keep-alive outlives a long
@@ -11,7 +12,7 @@ name: Keep Supabase awake
 
 on:
   schedule:
-    - cron: '17 6 */3 * *'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -35,10 +36,11 @@ jobs:
           # also a Bearer token.
           AUTH=()
           case "$KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $KEY") ;; esac
-          curl --fail --silent --show-error --retry 3 --retry-delay 10 \
-            "$URL/rest/v1/lobbies?select=code&limit=1" \
-            -H "apikey: $KEY" "${AUTH[@]}" > /dev/null
-          echo "Supabase answered."
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 10 \
+            -X POST "$URL/rest/v1/rpc/keepalive" \
+            -H "apikey: $KEY" "${AUTH[@]}" \
+            -H "Content-Type: application/json" -d '{}' > /dev/null
+          echo "Supabase answered (a row was written)."
 
       - name: Keep this schedule from being switched off
         if: ${{ always() }}
